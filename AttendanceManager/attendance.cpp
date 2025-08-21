@@ -7,134 +7,152 @@
 
 using namespace std;
 
-struct Node {
-	string w;
-	string wk;
+namespace {
+	const string GOLD = "GOLD";
+	const string SILVER = "SILVER";
+	const string NORMAL = "NORMAL";
+	const string WEDNESDAY = "wednesday";
+	const string SATURDAY = "saturday";
+	const string SUNDAY = "sunday";
+
+	const int BONUS_POINTS = 10;
+	const int TRAININGDAY_POINTS = 3;
+	const int WEEKEND_POINTS = 2;
+	const int NORMAL_POINTS = 1;
+
+	const int INPUT_SIZE = 500;
+}
+
+class UserInfo {
+public:
+	string name;
+	int points;
+	string grade;
+	int days;
+	int trainingDay;
+	int weekend;
+
+	UserInfo(string userName) {
+		name = userName;
+		points = days = trainingDay = weekend = 0;
+		grade = NORMAL;
+	}
 };
 
-map<string, int> id1;
+struct Input {
+	string userName;
+	string week;
+};
+
+map<string, int> idMap;
+map<int, UserInfo*> userMap;
 int id_cnt = 0;
 
-//dat[사용자ID][요일]
-int dat[100][100];
-int points[100];
-int grade[100];
-string names[100];
-
-int wed[100];
-int weeken[100];
-
-void input2(string w, string wk) {
-	//ID 부여
-	if (id1.count(w) == 0) {
-		id1.insert({ w, ++id_cnt });
-
-		if (w == "Daisy") {
-			int debug = 1;
-		}
-
-		names[id_cnt] = w;
-	}
-	int id2 = id1[w];
-
-	//디버깅용
-	if (w == "Daisy") {
-		int debug = 1;
+int getUserId(const string userName) {
+	if (idMap.count(userName) == 0) {
+		idMap.insert({ userName, ++id_cnt });
+		userMap.insert({ id_cnt, new UserInfo(userName)});
 	}
 
-
-	int add_point = 0;
-	int index = 0;
-	if (wk == "monday") {
-		index = 0;
-		add_point++;
-	}
-	if (wk == "tuesday") {
-		index = 1;
-		add_point++;
-	}
-	if (wk == "wednesday") {
-		index = 2;
-		add_point += 3;
-		wed[id2] += 1;
-	}
-	if (wk == "thursday") {
-		index = 3;
-		add_point++;
-	}
-	if (wk == "friday") {
-		index = 4;
-		add_point++;
-	}
-	if (wk == "saturday") {
-		index = 5;
-		add_point += 2;
-		weeken[id2] += 1;
-	}
-	if (wk == "sunday") {
-		index = 6;
-		add_point += 2;
-		weeken[id2] += 1;
-	}
-
-	//사용자ID별 요일 데이터에 1씩 증가
-	dat[id2][index] += 1;
-	points[id2] += add_point;
+	return idMap[userName];
 }
 
-void input() {
-	ifstream fin{ "attendance_weekday_500.txt" }; //500개 데이터 입력
-	for (int i = 0; i < 500; i++) {
-		string t1, t2;
-		fin >> t1 >> t2;
-		input2(t1, t2);
-	}
+void printPlayerInfo(UserInfo* userInfo) {
+	cout << "NAME : " << userInfo->name << ", ";
+	cout << "POINT : " << userInfo->points << ", ";
+	cout << "GRADE : " << userInfo->grade << "\n";
+}
 
-	for (int i = 1; i <= id_cnt; i++) {
-		if (dat[i][2] > 9) {
-			points[i] += 10;
-		}
+void printRemovedPlayer() {
+	std::cout << std::endl;
+	std::cout << "Removed player" << std::endl;
+	std::cout << "==============" << std::endl;
 
-		if (dat[i][5] + dat[i][6] > 9) {
-			points[i] += 10;
-		}
+	for (int userId = 1; userId <= id_cnt; userId++) {
+		UserInfo* userInfo = userMap[userId];
 
-		if (points[i] >= 50) {
-			grade[i] = 1;
-		}
-		else if (points[i] >= 30) {
-			grade[i] = 2;
-		}
-		else {
-			grade[i] = 0;
-		}
+		if (userInfo->grade != NORMAL)
+			continue;
 
-		cout << "NAME : " << names[i] << ", ";
-		cout << "POINT : " << points[i] << ", ";
-		cout << "GRADE : ";
-
-		if (grade[i] == 1) {
-			cout << "GOLD" << "\n";
-		}
-		else if (grade[i] == 2) {
-			cout << "SILVER" << "\n";
-		}
-		else {
-			cout << "NORMAL" << "\n";
-		}
-	}
-
-	std::cout << "\n";
-	std::cout << "Removed player\n";
-	std::cout << "==============\n";
-	for (int i = 1; i <= id_cnt; i++) {
-
-		if (grade[i] != 1 && grade[i] != 2 && wed[i] == 0 && weeken[i] == 0) {
-			std::cout << names[i] << "\n";
-		}
+		if (userInfo->trainingDay != 0 || userInfo->weekend != 0)
+			continue;
+		
+		std::cout << userInfo->name << std::endl;
 	}
 }
+
+
+string decideGrade(UserInfo* userInfo) {
+	string grade = NORMAL;
+
+	if (userInfo->points >= 50) {
+		grade = GOLD;
+	}
+	else if (userInfo->points >= 30) {
+		grade = SILVER;
+	}
+
+	return grade;
+}
+
+void calculatePoint(Input input) {
+
+	int userId = getUserId(input.userName);
+	UserInfo *userInfo = userMap[userId];
+
+	if (input.week == WEDNESDAY) {
+		userInfo->trainingDay++;
+		userInfo->points += TRAININGDAY_POINTS;
+	}
+	else if (input.week == SATURDAY || input.week == SUNDAY) {
+		userInfo->weekend++;
+		userInfo->points += WEEKEND_POINTS;
+	}
+	else {
+		userInfo->points += NORMAL_POINTS;
+	}
+	
+}
+
+Input tokenizeInput(ifstream &fin) {
+	Input info;
+	fin >> info.userName >> info.week;
+	return info;
+}
+
+void attendanceManger() {
+
+	ifstream fin{ "attendance_weekday_500.txt" };
+	for (int i = 0; i < INPUT_SIZE; i++) {
+		calculatePoint(tokenizeInput(fin));
+	}
+
+	for (int userId = 1; userId <= id_cnt; userId++) {
+		UserInfo* userInfo = userMap[userId];
+
+		if (userInfo->trainingDay >= 10)
+			userInfo->points += BONUS_POINTS;
+
+		if (userInfo->weekend >= 10)
+			userInfo->points += BONUS_POINTS;
+
+		userInfo->grade = decideGrade(userInfo);
+		printPlayerInfo(userInfo);
+	}
+
+	printRemovedPlayer();
+}
+
+#ifdef _DEBUG
+#include "gmock/gmock.h"
+
+int main(void) {
+	::testing::InitGoogleMock();
+	return RUN_ALL_TESTS();
+}
+#else
 
 int main() {
-	input();
+	attendanceManger();
 }
+#endif
