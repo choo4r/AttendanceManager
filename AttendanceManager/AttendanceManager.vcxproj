@@ -125,13 +125,17 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="attendance.cpp" />
-    <ClCompile Include="gtest.cpp" />
+    <ClCompile Include="attendance_print.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="attendance_weekday_500.txt" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="attendance.h" />
+    <ClInclude Include="attendance_print.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
